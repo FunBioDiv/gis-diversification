@@ -58,25 +58,30 @@ outfolder <- here::here("data", "derived-data")
 # meta[proj %in% "LAMB93", c("Long", "Lat")] <- coo_4326
 # # plot(meta$Long, meta$Lat)
 
-# 2. update from Sylvie Ladet (Sebiopag_VcG) on 17/12/2026 ---------------------
-# sebiopagF <- st_read(
-#     file.path(
-#         datafolder,
-#         "XYpoint1_transect1_17parcelles_Sebiopag_Toulouse_L93.shp"
-#     )
-# )
-# vcg_4326 <- st_transform(sebiopagF, crs = 4326)
-# coo_vcg <- data.frame(
-#     st_coordinates(vcg_4326),
-#     "Site" = substr(vcg_4326$NOMPLOT, 1, 3)
-# )
+# 1. load Axelle's corrections on 20/11/2026 -----------------------------------
+meta <- read.csv(file.path(datafolder, "coordFunBioDiv_191126.csv"), dec = ",")
+meta <- meta[, c("Study_ID", "Plot_ID", "Year", "Crop_species", "Lat", "Long")]
 
-# # Replace SEBIOPAG_VcG coordinates
-# # but not for T08, T18 and T19 which doesn't have coordinates in Sylvie's dataset
-# sel <- meta$Study_ID == "SEBIOPAG_VcG" & meta$Plot_ID %in% coo_vcg$Site
-# m0 <- match(meta$Plot_ID[sel], coo_vcg$Site)
-# meta$Lat[sel] <- coo_vcg$Y[m0]
-# meta$Long[sel] <- coo_vcg$X[m0]
+
+# 2. update from Sylvie Ladet (Sebiopag_VcG) on 17/12/2025 ---------------------
+sebiopagF <- st_read(
+    file.path(
+        datafolder,
+        "XYpoint1_transect1_17parcelles_Sebiopag_Toulouse_L93.shp"
+    )
+)
+vcg_4326 <- st_transform(sebiopagF, crs = 4326)
+coo_vcg <- data.frame(
+    st_coordinates(vcg_4326),
+    "Site" = substr(vcg_4326$NOMPLOT, 1, 3)
+)
+
+# Replace SEBIOPAG_VcG coordinates
+# but not for T08, T18 and T19 which doesn't have coordinates in Sylvie's dataset
+sel <- meta$Study_ID == "SEBIOPAG_VcG" & meta$Plot_ID %in% coo_vcg$Site
+m0 <- match(meta$Plot_ID[sel], coo_vcg$Site)
+meta$Lat[sel] <- coo_vcg$Y[m0]
+meta$Long[sel] <- coo_vcg$X[m0]
 
 # 3. update from Frederic Fabre (OSCAR) on 03/04/2026 --------------------------
 # oscar <- readxl::read_xlsx(file.path(datafolder, "OSCAR_gps_manquant_VF.xlsx"))
@@ -168,37 +173,40 @@ outfolder <- here::here("data", "derived-data")
 # meta <- rbind(meta, herrera_df)
 
 # 7. updates PestiRed data from Selma on 18/06/2026 ----------------------------
-# pesti <- readxl::read_xlsx(
-#     file.path(datafolder, "PestiRed_all_siteData.xlsx")
-# )
-# pesti_df <- data.frame(
-#     "Study_ID" = "PestiRed",
-#     "Plot_ID" = pesti$ID_tech,
-#     "Year" = pesti$year,
-#     "Crop_species" = pesti$culture_code,
-#     "Lat" = pesti$latitude,
-#     "Long" = pesti$longitude
-# )
+pesti <- readxl::read_xlsx(
+    file.path(datafolder, "PestiRed_all_siteData.xlsx")
+)
+pesti_df <- data.frame(
+    "Study_ID" = "PestiRed",
+    "Plot_ID" = pesti$ID_tech,
+    "Year" = pesti$year,
+    "Crop_species" = pesti$culture_code,
+    "Lat" = pesti$latitude,
+    "Long" = pesti$longitude
+)
 
-# pesti2 <- readxl::read_xlsx(
-#     file.path(datafolder, "PestiRed_missing_metrics.xlsx")
-# )
-# pesti2_df <- data.frame(
-#     "Study_ID" = "PestiRed",
-#     "Plot_ID" = pesti2$Plot_ID,
-#     "Year" = pesti2$Year,
-#     "Crop_species" = NA,
-#     "Lat" = pesti2$latitude,
-#     "Long" = pesti2$longitude
-# )
+pesti2 <- readxl::read_xlsx(
+    file.path(datafolder, "PestiRed_missing_metrics.xlsx")
+)
+pesti2_df <- data.frame(
+    "Study_ID" = "PestiRed",
+    "Plot_ID" = pesti2$Plot_ID,
+    "Year" = pesti2$Year,
+    "Crop_species" = NA,
+    "Lat" = pesti2$latitude,
+    "Long" = pesti2$longitude
+)
 
-# pesti_df <- rbind(pesti_df, pesti2_df)
-# # remove duplicates
-# pesti_df <- pesti_df[!duplicated(pesti_df[, c("Plot_ID", "Year")]), ]
-# # remove Pestired data in meta
+pesti_df <- rbind(pesti_df, pesti2_df)
+# remove duplicates
+pesti_df <- pesti_df[!duplicated(pesti_df[, c("Plot_ID", "Year")]), ]
+# remove Pestired data in meta
 # # table(meta$Study_ID == "PestiRed") # : 259
-# meta <- rbind(meta[meta$Study_ID != "PestiRed", ], pesti_df)
-# table(duplicated(meta)) # 2655
+meta <- rbind(meta[meta$Study_ID != "PestiRed", ], pesti_df)
+
+meta <- meta[!duplicated(meta), ]
+# table(duplicated(meta)) # 2470
+# table(is.na(meta$Lat)) # 2470
 
 # 8. add Agro4st data from Roberti Giotto on 18/06/2026 ------------------------
 # https://www.agroforst.ch/daten-agro4esterie-2022/
@@ -223,10 +231,6 @@ outfolder <- here::here("data", "derived-data")
 # a23_df <- a22_df
 # a23_df$Year <- 2023
 # meta <- rbind(meta, a22_df, a23_df)
-
-# 9. load Axelle's corrections on 20/11/2026 ------------------------
-meta <- read.csv(file.path(datafolder, "coordFunBioDiv_191126.csv"), dec = ",")
-meta <- meta[, c("Study_ID", "Plot_ID", "Year", "Crop_species", "Lat", "Long")]
 
 # table(duplicated(meta)) # 2655
 # table(is.na(meta$Lat), meta$Study_ID, useNA = "ifany")

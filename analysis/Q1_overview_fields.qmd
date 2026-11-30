@@ -168,7 +168,7 @@ DT::datatable(
 
 ```{r miss}
 sd_miss <- SharedData$new(meta[is.na(meta$Lat), 1:4])
-filter_select("Study_ID", "Select a project", sd_miss, ~Study_ID)
+# filter_select("Study_ID", "Select a project", sd_miss, ~Study_ID)
 ```
 
 ## View {width=70%}

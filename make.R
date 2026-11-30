@@ -7,14 +7,6 @@
 #' @date 23th October 2026
 
 ## Install Dependencies (listed in DESCRIPTION) ----
-# rdeps::add_deps() # update automatically the list of dependencies
-
-if (!("remotes" %in% installed.packages())) {
-  install.packages("remotes")
-}
-
-remotes::install_deps(upgrade = "never")
-
 ## Load Project Addins (R Functions)
 devtools::load_all()
 
